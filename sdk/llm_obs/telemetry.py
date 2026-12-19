@@ -132,6 +132,9 @@ class RedactingFilter(logging.Filter):
 # ---------------------------------------------------------------------------
 # Setup
 # ---------------------------------------------------------------------------
+_state: tuple[trace.Tracer, metrics.Meter, logging.Logger] | None = None
+
+
 def setup_telemetry(
     service_name: str,
     views: list[Any] | None = None,
@@ -161,6 +164,21 @@ def setup_telemetry(
         )
     )
     meter = metrics.get_meter(service_name)
+
+    log_provider = LoggerProvider(resource=resource)
+    log_provider.add_log_record_processor(
+        BatchLogRecordProcessor(OTLPLogExporter(endpoint=endpoint, insecure=True))
+    )
+    _logs.set_logger_provider(log_provider)
+    handler = LoggingHandler(level=logging.INFO, logger_provider=log_provider)
+    handler.addFilter(RedactingFilter())
+    root = logging.getLogger()
+    root.setLevel(logging.INFO)
+    root.addHandler(handler)
+    # ponytail: filter only on the OTLP handler; console handlers still see raw text.
+
+    _state = (tracer, meter, logging.getLogger(service_name))
+    return _state
 
 
 def instrument_app(app: Any) -> None:
