@@ -11,6 +11,7 @@ def test_phone(p):
 
 def test_pan():
     assert redact("PAN ABCDE1234F") == "PAN [PAN]"
+    assert redact("pan abcde1234f") == "pan [PAN]"
 
 def test_aadhaar():
     assert redact("id 1234 5678 9012") == "id [ID]"

@@ -93,7 +93,8 @@ def labels(metric: str, **attrs: Any) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 _PII = [
     (re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+"), "[EMAIL]"),
-    (re.compile(r"\b[A-Z]{5}[0-9]{4}[A-Z]\b"), "[PAN]"),
+    # Case-insensitive: users type PANs in lowercase too (found in PII audit).
+    (re.compile(r"\b[A-Z]{5}[0-9]{4}[A-Z]\b", re.IGNORECASE), "[PAN]"),
     # Aadhaar before phone so a 12-digit run isn't half-eaten as a phone number.
     (re.compile(r"(?<!\d)\d{4}[ -]?\d{4}[ -]?\d{4}(?!\d)"), "[ID]"),
     (re.compile(r"(?<![\w+])(?:\+91[ -]?|0)?[6-9]\d{4}[ -]?\d{5}(?!\d)"), "[PHONE]"),
