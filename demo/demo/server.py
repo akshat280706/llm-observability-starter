@@ -12,8 +12,7 @@ import httpx
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
-from opentelemetry import trace
-from llm_obs import configure
+from llm_obs.telemetry import instrument_app, setup_telemetry
 
 from .mcp_tools import router as mcp_router
 
@@ -24,11 +23,10 @@ from .mcp_tools import router as mcp_router
 
 LLM_MODE = os.getenv("LLM_MODE", "mock").lower()
 MCP_BASE_URL = os.getenv("MCP_BASE_URL", "http://127.0.0.1:8000")
-OTLP_ENDPOINT = os.getenv("OTLP_ENDPOINT", "http://localhost:4317")
 
 ACTIVE_CHAOS_PROFILE: str | None = None
 
-tracer = trace.get_tracer("customer-support-demo")
+tracer, meter, logger = setup_telemetry("customer-support-demo")
 
 
 # ---------------------------------------------------------
@@ -382,11 +380,6 @@ async def execute_mcp_tool(
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Minimal tracing setup for the /ask example.
-    configure(
-        service_name="customer-support-demo",
-        otlp_endpoint=OTLP_ENDPOINT,
-    )
     yield
 
 
@@ -398,6 +391,9 @@ app = FastAPI(
 )
 
 app.include_router(mcp_router)
+# MCP tools are mounted in-process but called over HTTP (httpx), so the httpx
+# instrumentation propagates traceparent into the /mcp/tools/* server span.
+instrument_app(app)
 
 
 # ---------------------------------------------------------
