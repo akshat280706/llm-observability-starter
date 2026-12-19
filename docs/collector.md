@@ -21,3 +21,9 @@ It checks the container sees the same file as the host, runs `otelcol-contrib va
 - Applies the `T.redact` patterns (email, Indian phone, PAN case-insensitive, 12-digit ID) to **every string attribute** on spans, span events and log records, and to string log bodies. Patterns are rewritten for RE2 (no lookbehind, so `\b` instead), which makes them slightly less strict than the Python ones.
 - This is the backup net. The app already strips query strings (`server_request_hook` in `instrument_app`) and redacts via `safe_attr` / `RedactingFilter`.
 - Verified by sending raw PII straight to the collector (bypassing the app): span attribute, span event, `http.url` and log body all came out as `[EMAIL] [PHONE] [PAN] [ID]`, query stripped. `scripts/pii_audit.py` passes in all rows.
+
+## Tail sampling (traces pipeline only)
+`memory_limiter -> transform/redact -> tail_sampling -> batch`. Metrics and logs pipelines don't include it. `decision_wait: 10s`.
+Keep if ANY: status ERROR · trace > 1500 ms · `llm.cost_usd` > 2.5e-5 · `llm.answer_grounded == false` · `rag.docs_returned == 0` · `rag.top_score < 0.05` · `mcp.tool_attempts >= 3`. Else 10% probabilistic.
+Toggle: `bash scripts/sampling.sh off|on|status` (rewrites the `# SAMPLING` line in place and hot-reloads).
+Thresholds and measurements: `docs/sampling-results.md`.

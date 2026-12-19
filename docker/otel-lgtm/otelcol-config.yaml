@@ -25,9 +25,54 @@ extensions:
 processors:
   batch:
 
-  # ATTENDEE TODO:
-  # Add a tail_sampling processor here.
-  # Experiment with sampling policies to retain important traces.
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 300
+    spike_limit_mib: 80
+
+  # Keep 100% of interesting traces, 10% of the rest. Policies are OR'ed.
+  # Thresholds come from real data (docs/sampling-results.md).
+  # Toggle: bash scripts/sampling.sh off|on
+  tail_sampling:
+    decision_wait: 10s
+    num_traces: 20000
+    expected_new_traces_per_sec: 50
+    policies:
+      - name: errors
+        type: status_code
+        status_code: {status_codes: [ERROR]}
+      - name: slow
+        type: latency
+        # slow_rag traces are ~2.2s, healthy ~0.12-0.36s; 3000ms would drop slow_rag.
+        latency: {threshold_ms: 1500}
+      - name: high-cost
+        type: ottl_condition
+        ottl_condition:
+          error_mode: ignore
+          span: ['attributes["llm.cost_usd"] > 0.000025']
+      - name: ungrounded
+        type: ottl_condition
+        ottl_condition:
+          error_mode: ignore
+          span: ['attributes["llm.answer_grounded"] == false']
+      - name: no-docs
+        type: ottl_condition
+        ottl_condition:
+          error_mode: ignore
+          span: ['attributes["rag.docs_returned"] == 0']
+      - name: low-retrieval
+        type: ottl_condition
+        ottl_condition:
+          error_mode: ignore
+          span: ['attributes["rag.top_score"] < 0.05']
+      - name: mcp-retries
+        type: ottl_condition
+        ottl_condition:
+          error_mode: ignore
+          span: ['attributes["mcp.tool_attempts"] >= 3']
+      - name: baseline-10pct
+        type: probabilistic
+        probabilistic: {sampling_percentage: 10}
 
   # PII redaction (backup net; the app already redacts via llm_obs.telemetry).
   # Same patterns as T.redact, rewritten for RE2 (no lookbehind -> \b).
@@ -97,12 +142,10 @@ exporters:
 service:
   extensions: [health_check]
   pipelines:
-    # ATTENDEE TODO:
-    # Experiment with tail-based sampling by adding your
-    # tail_sampling processor before batch.
+    # Tail sampling: traces only (metrics/logs never pass through it).
     traces:
       receivers: [otlp]
-      processors: [transform/redact, batch]
+      processors: [memory_limiter, transform/redact, tail_sampling, batch]  # SAMPLING
       exporters: [otlp_http/traces]
 
     metrics:
