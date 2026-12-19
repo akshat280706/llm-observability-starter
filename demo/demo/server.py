@@ -532,8 +532,9 @@ def annotate_request(
     """Request-level attributes the collector's tail sampling / TraceQL read."""
     span.set_attribute(T.LLM_ROUTE, route)
     span.set_attribute(T.LLM_PROMPT_VERSION, prompt_version)
-    logger.info("request route=%s prompt_version=%s question=%s",
-                route, prompt_version, T.redact(question)[:200])
+    # No user text in logs, only its length.
+    logger.info("request route=%s prompt_version=%s question_chars=%d",
+                route, prompt_version, len(question))
 
 
 @app.post("/ask")

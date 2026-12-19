@@ -141,7 +141,7 @@ Or fire every fault once with trace IDs: `uv run python scripts/smoke.py`.
 ## 7. PII in prompts
 
 - **Symptom:** judges grep Tempo and Loki for an email, phone or PAN they sent. No alert; this is a guardrail check.
-- **Drill-down:** run the queries below with the judge's value → expect **zero hits**. Show the redacted log line, `question=... [EMAIL], [PHONE], [PAN] ...`. Then run `uv run python scripts/pii_audit.py` live (pass/fail table).
+- **Drill-down:** run the queries below with the judge's value → expect **zero hits**. Logs never contain user text at all, only `question_chars=<n>`. Then run `uv run python scripts/pii_audit.py` live (pass/fail table).
 - **Known gap:** a query string on the URL (`/rag?email=...`) shows up raw in the auto-instrumented **`http.url`** attribute until Khushee's collector redaction lands **(confirm once built)**.
 - **TraceQL** (should return nothing once fixed):
   ```
@@ -151,7 +151,7 @@ Or fire every fault once with trace IDs: `uv run python scripts/smoke.py`.
   ```
   {service_name="customer-support-demo"} |= "priya.k@example.org"
   ```
-  Show redaction working: `{service_name="customer-support-demo"} |= "[EMAIL]"`
+  Show what logs carry instead: `{service_name="customer-support-demo"} |= "question_chars"`
 - **Ask mcp-grafana:** "Search Loki and Tempo for customer-support-demo for the string <value> in the last hour. Are there any matches?"
 - **Root cause / line:** "User text is redacted in-process before export: one helper for spans, one logging filter for logs. Nothing user-provided reaches a span any other way."
 - **Rehearse:** `curl -s -XPOST localhost:8000/rag -H 'content-type: application/json' -d '{"question":"Refund please, I am priya.k@example.org, +91 98201 55443, PAN asdfg5678h"}'` then run the LogQL above.
