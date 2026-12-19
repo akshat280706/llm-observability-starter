@@ -272,7 +272,7 @@
       "type": "prometheus",
       "uid": "prometheus"
      },
-     "expr": "sum by (prompt_version) (rate(llm_cost_usd_USD_total[$__rate_interval])) / clamp_min(sum by (prompt_version) (rate(llm_requests_total{status=\"2xx\"}[$__rate_interval])), 1e-9)",
+     "expr": "sum by (prompt_version)(rate(llm_cost_usd_USD_total[5m])) / sum by (prompt_version)(rate(llm_requests_total[5m]))",
      "legendFormat": "{{prompt_version}}",
      "exemplar": false
     }
