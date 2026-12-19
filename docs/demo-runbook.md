@@ -30,12 +30,12 @@ Open dashboard **"LLM Support — Overview"** **(confirm once built)**, set the 
 
 Nothing moved? Run the catch-all TraceQL query: `{ resource.service.name = "customer-support-demo" && status = error }`. Then check whether a chaos profile is on: `curl -s localhost:8000/health` → `chaos_profile`.
 
-> Remember: chaos is **global**. One profile affects every route until reset. Reset after rehearsal:
+> Remember: chaos is **global** and only ONE profile can be on at a time. It affects every route until reset, and `traffic.py` resets it to off after its own random chaos requests. Reset after rehearsal:
 > `curl -s -XPOST localhost:8000/admin/chaos -H 'content-type: application/json' -d '{"profile":null}'`
 
 Rehearsal helper used below: `chaos <profile>` means
 ```bash
-chaos(){ p=null; [ -n "$1" ] && p="\"$1\""; curl -s -XPOST localhost:8000/admin/chaos -H 'content-type: application/json' -d "{\"profile\":$p}"; echo; }
+chaos(){ local p=null; [ -n "$1" ] && p="\"$1\""; curl -s -XPOST localhost:8000/admin/chaos -H 'content-type: application/json' -d "{\"profile\":$p}"; echo; }
 ```
 Or fire every fault once with trace IDs: `uv run python scripts/smoke.py`.
 
