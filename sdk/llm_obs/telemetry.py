@@ -135,7 +135,10 @@ class RedactingFilter(logging.Filter):
 _state: tuple[trace.Tracer, metrics.Meter, logging.Logger] | None = None
 
 
-def setup_telemetry(service_name: str) -> tuple[trace.Tracer, metrics.Meter, logging.Logger]:
+def setup_telemetry(
+    service_name: str,
+    views: list[Any] | None = None,
+) -> tuple[trace.Tracer, metrics.Meter, logging.Logger]:
     """Configure traces, metrics (with exemplars), and logs over OTLP. Idempotent."""
     global _state
     if _state:
@@ -156,6 +159,7 @@ def setup_telemetry(service_name: str) -> tuple[trace.Tracer, metrics.Meter, log
                     export_interval_millis=10_000,
                 )
             ],
+            views=views or (),
             exemplar_filter=TraceBasedExemplarFilter(),
         )
     )
