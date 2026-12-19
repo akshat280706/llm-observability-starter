@@ -15,3 +15,9 @@ It checks the container sees the same file as the host, runs `otelcol-contrib va
 - A reload **resets the collector's `otelcol_*` counters to 0**. Always use `rate()`/`increase()`.
 - **Single-file bind mount gotcha:** anything that replaces the file instead of rewriting it (some editors, `git checkout`/`merge`) leaves the container on the **old** inode. The script detects this. Fix with `docker compose restart otel-lgtm`, which keeps the container's data (unlike `down`/`up` or `--force-recreate`).
 - **Never** `docker compose down`, `up --force-recreate otel-lgtm`, or `up --build` on otel-lgtm: the data lives in the container's writable layer.
+
+## PII redaction (`transform/redact`, traces + logs pipelines)
+- Strips query strings from `http.url`, `url.full`, `http.target`; deletes `url.query`.
+- Applies the `T.redact` patterns (email, Indian phone, PAN case-insensitive, 12-digit ID) to **every string attribute** on spans, span events and log records, and to string log bodies. Patterns are rewritten for RE2 (no lookbehind, so `\b` instead), which makes them slightly less strict than the Python ones.
+- This is the backup net. The app already strips query strings (`server_request_hook` in `instrument_app`) and redacts via `safe_attr` / `RedactingFilter`.
+- Verified by sending raw PII straight to the collector (bypassing the app): span attribute, span event, `http.url` and log body all came out as `[EMAIL] [PHONE] [PAN] [ID]`, query stripped. `scripts/pii_audit.py` passes in all rows.

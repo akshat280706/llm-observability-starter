@@ -26,3 +26,14 @@ def test_labels_guard():
     with pytest.raises(ValueError):
         labels("llm_requests_total", user_id="u")
     assert all("trace_id" not in v for v in ALLOWED_LABELS.values())
+
+
+def test_strip_query_hook():
+    from opentelemetry.sdk.trace import TracerProvider
+    from llm_obs.telemetry import _strip_query
+
+    span = TracerProvider().get_tracer("t").start_span(
+        "s", attributes={"http.url": "http://h/rag?email=a@b.com", "http.target": "/rag?x=1"})
+    _strip_query(span, {"query_string": b"email=a@b.com"})
+    assert span.attributes["http.url"] == "http://h/rag"
+    assert span.attributes["http.target"] == "/rag"

@@ -177,11 +177,27 @@ def setup_telemetry(service_name: str) -> tuple[trace.Tracer, metrics.Meter, log
     return _state
 
 
+_URL_ATTRS = ("http.url", "url.full", "http.target")
+
+
+def _strip_query(span: trace.Span, scope: dict[str, Any]) -> None:
+    """server_request_hook: drop query strings from URL attributes (they can carry PII)."""
+    if not span.is_recording() or not scope.get("query_string"):
+        return
+    attrs = getattr(span, "attributes", None) or {}
+    for key in _URL_ATTRS:
+        value = attrs.get(key)
+        if isinstance(value, str) and "?" in value:
+            span.set_attribute(key, value.split("?", 1)[0])
+    if "url.query" in attrs:
+        span.set_attribute("url.query", "[REDACTED]")
+
+
 def instrument_app(app: Any) -> None:
     """FastAPI server spans + httpx client spans (injects W3C traceparent)."""
     from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
     from opentelemetry.instrumentation.httpx import HTTPXClientInstrumentor
 
-    FastAPIInstrumentor.instrument_app(app)
+    FastAPIInstrumentor.instrument_app(app, server_request_hook=_strip_query)
     if not HTTPXClientInstrumentor().is_instrumented_by_opentelemetry:
         HTTPXClientInstrumentor().instrument()
