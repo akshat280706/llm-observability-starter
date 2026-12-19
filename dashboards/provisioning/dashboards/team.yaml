@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: team
+    type: file
+    allowUiUpdates: false
+    options:
+      path: /otel-lgtm/team-dashboards
