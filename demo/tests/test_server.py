@@ -129,7 +129,7 @@ def test_v2_regression_uses_v2_and_infers_once(client, monkeypatch):
 
     inference_calls = []
 
-    async def fake_infer(prompt, prompt_version="v1"):
+    async def fake_infer(prompt, prompt_version="v1", route="/rag"):
         inference_calls.append(prompt_version)
         return {
             "answer": "Normal answer",
@@ -271,7 +271,7 @@ def test_rag_v2_regression(client, monkeypatch):
 
     inference_calls = []
 
-    async def fake_infer(prompt, prompt_version="v1"):
+    async def fake_infer(prompt, prompt_version="v1", route="/rag"):
         inference_calls.append(prompt_version)
         return {
             "answer": "Normal answer",
@@ -298,7 +298,7 @@ def test_agent_v2_regression(client, monkeypatch):
 
     inference_calls = []
 
-    async def fake_infer(prompt, prompt_version="v1"):
+    async def fake_infer(prompt, prompt_version="v1", route="/rag"):
         inference_calls.append(prompt_version)
         return {
             "answer": "Normal answer",

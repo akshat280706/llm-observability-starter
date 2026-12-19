@@ -18,6 +18,7 @@ from llm_obs.pricing import compute_cost
 from llm_obs.telemetry import instrument_app, safe_attr, setup_telemetry
 
 from .mcp_tools import router as mcp_router
+from .quality import apply_quality, check_quality
 from .metrics import (
     metric_views,
     record_llm_usage,
@@ -617,10 +618,8 @@ async def ask(request: AskRequest):
                     "Your request has been processed. Please contact support."
                 )
 
-            # QUALITY HOOK (Hreday): final answer = result["answer"], docs = documents,
-            # scores = [d["score"] for d in documents]
-            # apply_quality(request_span, check_quality(result["answer"], documents,
-            #     [d["score"] for d in documents]), route, effective_prompt_version)
+            # Quality inspector (Hreday): runs on the FINAL answer.
+            apply_quality(request_span, check_quality(result["answer"], documents, [d["score"] for d in documents]), route, effective_prompt_version)
 
             return {
                 **result,
@@ -668,10 +667,8 @@ async def rag(request: AskRequest):
         if ACTIVE_CHAOS_PROFILE == "silent_bad":
             result["answer"] = ""
 
-        # QUALITY HOOK (Hreday): final answer = result["answer"], docs = documents,
-        # scores = [d["score"] for d in documents]
-        # apply_quality(request_span, check_quality(result["answer"], documents,
-        #     [d["score"] for d in documents]), route, effective_prompt_version)
+        # Quality inspector (Hreday): runs on the FINAL answer.
+        apply_quality(request_span, check_quality(result["answer"], documents, [d["score"] for d in documents]), route, effective_prompt_version)
 
         return {
             **result,
@@ -759,10 +756,8 @@ async def agent(
         if ACTIVE_CHAOS_PROFILE == "silent_bad":
             result["answer"] = ""
 
-        # QUALITY HOOK (Hreday): final answer = result["answer"], docs = documents,
-        # scores = [d["score"] for d in documents]
-        # apply_quality(request_span, check_quality(result["answer"], documents,
-        #     [d["score"] for d in documents]), route, effective_prompt_version)
+        # Quality inspector (Hreday): runs on the FINAL answer.
+        apply_quality(request_span, check_quality(result["answer"], documents, [d["score"] for d in documents]), route, effective_prompt_version)
 
         return {
             **result,

@@ -11,7 +11,7 @@ from llm_obs import telemetry as T
 from demo import metrics
 
 MIN_ANSWER_CHARACTERS = 12
-MIN_TOP_RETRIEVAL_SCORE = 0.10
+MIN_TOP_RETRIEVAL_SCORE = 0.05  # matches collector tail-sampling low-retrieval threshold
 MIN_WORD_OVERLAP = 0.20
 STOPWORDS = frozenset("a an and are as at be by can could for from had has have how i in is it of on or our the their this to we what when where which with you your".split())
 logger = logging.getLogger("customer-support-demo.quality")
