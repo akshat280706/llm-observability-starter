@@ -1,0 +1,458 @@
+{
+ "uid": "llm-support",
+ "title": "LLM Support \u2014 Overview",
+ "schemaVersion": 39,
+ "version": 1,
+ "editable": true,
+ "time": {
+  "from": "now-15m",
+  "to": "now"
+ },
+ "refresh": "10s",
+ "tags": [
+  "track4"
+ ],
+ "panels": [
+  {
+   "type": "row",
+   "title": "Overview",
+   "id": 1,
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "Request rate by route",
+   "id": 2,
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 6,
+    "x": 0,
+    "y": 1
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "reqps"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum by (route) (rate(llm_requests_total[$__rate_interval]))",
+     "legendFormat": "{{route}}",
+     "exemplar": false
+    }
+   ]
+  },
+  {
+   "type": "timeseries",
+   "title": "Error % (4xx/5xx/429)",
+   "id": 3,
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 6,
+    "x": 6,
+    "y": 1
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percent"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "100 * sum(rate(llm_requests_total{status!=\"2xx\"}[$__rate_interval])) / clamp_min(sum(rate(llm_requests_total[$__rate_interval])), 1e-9)",
+     "legendFormat": "error %",
+     "exemplar": false
+    }
+   ]
+  },
+  {
+   "type": "timeseries",
+   "title": "429 rate by route",
+   "id": 4,
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 6,
+    "x": 12,
+    "y": 1
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "reqps"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum by (route) (rate(llm_requests_total{status=\"429\"}[$__rate_interval]))",
+     "legendFormat": "{{route}}",
+     "exemplar": false
+    }
+   ]
+  },
+  {
+   "type": "timeseries",
+   "title": "p95 / p99 latency by route (exemplars)",
+   "id": 5,
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 6,
+    "x": 18,
+    "y": 1
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "histogram_quantile(0.95, sum by (le, route) (rate(llm_request_duration_seconds_bucket[$__rate_interval])))",
+     "legendFormat": "p95 {{route}}",
+     "exemplar": true
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "histogram_quantile(0.99, sum by (le, route) (rate(llm_request_duration_seconds_bucket[$__rate_interval])))",
+     "legendFormat": "p99 {{route}}",
+     "exemplar": true
+    }
+   ]
+  },
+  {
+   "type": "row",
+   "title": "Quality",
+   "id": 6,
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 9
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "Quality failures by reason",
+   "id": 7,
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 0,
+    "y": 10
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "reqps"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum by (reason) (rate(llm_quality_failures_total[$__rate_interval]))",
+     "legendFormat": "{{reason}}",
+     "exemplar": false
+    }
+   ]
+  },
+  {
+   "type": "timeseries",
+   "title": "Quality failure %",
+   "id": 8,
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 8,
+    "y": 10
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percent"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "100 * sum(rate(llm_quality_failures_total[$__rate_interval])) / clamp_min(sum(rate(llm_requests_total{status=\"2xx\"}[$__rate_interval])), 1e-9)",
+     "legendFormat": "failure %",
+     "exemplar": false
+    }
+   ]
+  },
+  {
+   "type": "timeseries",
+   "title": "Cost per request: v1 vs v2 (USD)",
+   "id": 9,
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 16,
+    "y": 10
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "currencyUSD"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum by (prompt_version) (rate(llm_cost_usd_USD_total[$__rate_interval])) / clamp_min(sum by (prompt_version) (rate(llm_requests_total{status=\"2xx\"}[$__rate_interval])), 1e-9)",
+     "legendFormat": "{{prompt_version}}",
+     "exemplar": false
+    }
+   ]
+  },
+  {
+   "type": "row",
+   "title": "MCP tools",
+   "id": 10,
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 18
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "Tool attempts per request: p95 and max",
+   "id": 11,
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 19
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "histogram_quantile(0.95, sum by (le, tool) (rate(mcp_tool_attempts_bucket[$__rate_interval])))",
+     "legendFormat": "p95 {{tool}}",
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "histogram_quantile(1, sum by (le, tool) (rate(mcp_tool_attempts_bucket[$__rate_interval])))",
+     "legendFormat": "max {{tool}}",
+     "exemplar": false
+    }
+   ]
+  },
+  {
+   "type": "timeseries",
+   "title": "Requests with >= 3 tool attempts (5m)",
+   "id": 12,
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 19
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum(increase(mcp_tool_attempts_count[5m])) - sum(increase(mcp_tool_attempts_bucket{le=\"2\"}[5m]))",
+     "legendFormat": "runaway",
+     "exemplar": false
+    }
+   ]
+  },
+  {
+   "type": "row",
+   "title": "Tail sampling savings",
+   "id": 13,
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 27
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "Spans received vs kept",
+   "id": 14,
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 16,
+    "x": 0,
+    "y": 28
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum(rate(otelcol_receiver_accepted_spans_total[$__rate_interval]))",
+     "legendFormat": "received",
+     "exemplar": false
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum(rate(otelcol_exporter_sent_spans_total{exporter=\"otlp_http/traces\"}[$__rate_interval]))",
+     "legendFormat": "kept",
+     "exemplar": false
+    }
+   ]
+  },
+  {
+   "type": "stat",
+   "title": "Spans saved % (range)",
+   "id": 15,
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 16,
+    "y": 28
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percent"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "100 * (1 - sum(increase(otelcol_exporter_sent_spans_total{exporter=\"otlp_http/traces\"}[$__range])) / clamp_min(sum(increase(otelcol_receiver_accepted_spans_total[$__range])), 1))",
+     "legendFormat": "saved",
+     "exemplar": false
+    }
+   ]
+  }
+ ]
+}
