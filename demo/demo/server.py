@@ -490,6 +490,17 @@ app = FastAPI(
 )
 
 app.include_router(mcp_router)
+
+
+@app.middleware("http")
+async def trace_id_header(request, call_next):
+    """Return the trace id so clients (scripts/smoke.py) can jump to Tempo."""
+    response = await call_next(request)
+    ctx = trace.get_current_span().get_span_context()
+    if ctx.is_valid:
+        response.headers["X-Trace-Id"] = format(ctx.trace_id, "032x")
+    return response
+
 # MCP tools are mounted in-process but called over HTTP (httpx), so the httpx
 # instrumentation propagates traceparent into the /mcp/tools/* server span.
 instrument_app(app)
