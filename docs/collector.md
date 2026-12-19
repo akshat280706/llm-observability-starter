@@ -14,6 +14,7 @@ It checks the container sees the same file as the host, runs `otelcol-contrib va
 
 - A reload **resets the collector's `otelcol_*` counters to 0**. Always use `rate()`/`increase()`.
 - **Single-file bind mount gotcha:** anything that replaces the file instead of rewriting it (some editors, `git checkout`/`merge`) leaves the container on the **old** inode. The script detects this. Fix with `docker compose restart otel-lgtm`, which keeps the container's data (unlike `down`/`up` or `--force-recreate`).
+- **This bit us once:** `git checkout`/`merge` swapped the file; `sampling.sh` then edited a file the container couldn't see. `docker compose restart otel-lgtm` fixed it, and old traces were still in Tempo afterwards (verified).
 - **Never** `docker compose down`, `up --force-recreate otel-lgtm`, or `up --build` on otel-lgtm: the data lives in the container's writable layer.
 
 ## PII redaction (`transform/redact`, traces + logs pipelines)
